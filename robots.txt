@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://croupier-nz-asien.github.io/routly/sitemap.xml
