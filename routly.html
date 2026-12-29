@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="routly – Ziel eingeben, Orte auf der Karte sehen, Budget und Zeit einstellen und eine Reiseroute zusammenstellen. 888 Ziele weltweit, kostenlos.">
+<meta name="description" content="routly – Ein Land oder mehrere Länder eingeben, z. B. Thailand plus Vietnam, Orte auf der Karte sehen, Budget und Zeit einstellen und eine gemeinsame Reiseroute zusammenstellen. 888 Ziele weltweit, kostenlos.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='38' r='30' fill='%230e7a5f'/%3E%3Cpath d='M50 96 L28 58 Q50 74 72 58 Z' fill='%230e7a5f'/%3E%3Ccircle cx='50' cy='38' r='13' fill='white'/%3E%3C/svg%3E">
 <title>routly – Reiseroute planen</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -64,7 +64,32 @@ header.top{position:sticky;top:0;z-index:1200;background:color-mix(in srgb,var(-
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
 .panel h2{margin:0 0 4px;font-size:24px;letter-spacing:-.4px}
 .tagline{color:var(--muted);margin:0 0 6px}
-.besttime{display:inline-block;background:var(--soft);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;margin-bottom:14px}
+.besttime{display:inline-block;background:var(--soft);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;margin-bottom:14px;line-height:1.5}
+.besttime.multi{display:block;border-radius:14px;padding:9px 13px}
+.countrybar{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 12px}
+.cchip{display:inline-flex;align-items:center;gap:7px;background:var(--chip);border:1px solid var(--line);
+  border-radius:999px;padding:6px 8px 6px 12px;font-weight:700;font-size:13.5px}
+.cchip .dot{width:11px;height:11px;border-radius:50%;flex:none}
+.cchip button{border:0;background:var(--panel);width:26px;height:26px;border-radius:50%;font-size:14px;line-height:1;flex:none}
+.addbox{position:relative;margin:0 0 6px}
+.addbox label{display:block;font-weight:700;font-size:14px;margin-bottom:7px}
+.addbox input{width:100%;padding:13px 16px;border-radius:999px;border:2px dashed var(--line);
+  background:var(--panel);font-size:15.5px;outline:none;min-height:50px}
+.addbox input:focus{border-color:var(--brand);border-style:solid}
+.addbox .suggest{top:calc(100% + 6px)}
+.addhint{color:var(--muted);font-size:12.5px;margin:7px 4px 0;line-height:1.45}
+.presets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.presets button{border:1.5px solid var(--brand);color:var(--brand);background:var(--panel);border-radius:999px;
+  padding:10px 16px;font-weight:800;font-size:14px;min-height:42px}
+.presets button:active{transform:scale(.98)}
+.multi-hint{color:var(--muted);font-size:13.5px;margin:12px auto 0;max-width:560px}
+.placegroup{margin-bottom:18px}
+.placegroup h4{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.placegroup h4 .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.placegroup h4 small{color:var(--muted);font-weight:600}
+.pin.mustmulti{outline:3px solid var(--gold);outline-offset:1px}
+.ctry{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 8px;font-weight:700;font-size:11.5px;color:var(--ink)}
+.suggest .already{color:var(--brand);font-weight:800;font-size:12px;flex:none}
 .ctl{margin:14px 0}
 .ctl label{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:7px}
 .ctl label output{color:var(--brand)}
@@ -178,6 +203,8 @@ dialog p{color:var(--muted);line-height:1.65;font-size:14.5px}
       <input id="search" type="search" autocomplete="off" data-i-ph="searchPh" placeholder="Ziel suchen, z. B. Neuseeland, Peru, Japan …" aria-label="Ziel suchen">
       <div class="suggest" id="suggest" role="listbox"></div>
     </div>
+    <div class="presets" id="presets"></div>
+    <p class="multi-hint" data-i="multiHint">Mehrere Länder gehen auch: erst Thailand wählen, dann im Planer Vietnam, Kambodscha … dazunehmen – eine gemeinsame Route.</p>
     <div class="stats" id="stats"></div>
   </div>
 
@@ -187,14 +214,21 @@ dialog p{color:var(--muted);line-height:1.65;font-size:14.5px}
         <h2 id="destName">–</h2>
         <p class="tagline" id="destTag"></p>
         <span class="besttime" id="destBest"></span>
+        <div class="countrybar" id="countryChips" aria-label="Ausgewählte Länder"></div>
+        <div class="addbox">
+          <label for="addSearch" data-i="addCountry">Weiteres Land hinzufügen</label>
+          <input id="addSearch" type="search" autocomplete="off" placeholder="Land suchen, z. B. Vietnam …" aria-label="Weiteres Land hinzufügen">
+          <div class="suggest" id="addSuggest" role="listbox"></div>
+          <p class="addhint" data-i="addHint">So wird aus Thailand z. B. Thailand + Vietnam + Kambodscha. Reisedauer und Budget wachsen automatisch mit.</p>
+        </div>
 
         <div class="ctl">
           <label><span data-i="days">Reisedauer</span><output id="daysOut"></output></label>
-          <input type="range" id="days" min="3" max="60" value="14">
+          <input type="range" id="days" min="3" max="90" value="14">
         </div>
         <div class="ctl">
           <label><span data-i="budget">Budget</span><output id="budgetOut"></output></label>
-          <input type="range" id="budget" min="300" max="8000" step="100" value="1800">
+          <input type="range" id="budget" min="300" max="12000" step="100" value="1800">
         </div>
         <div class="ctl">
           <label><span data-i="level">Niveau</span></label>
@@ -257,13 +291,15 @@ var DATA = {"dests":[["peru","Peru","Südamerika","südamerika,machu picchu,ande
 var DESTS = DATA.dests, TEMPLATES = DATA.tmpl;
 /* dest: [id,name,region,aliases,accent,dailyBase,heroPlace,lat,lng,zoom,tagline,bestTime,places]
    place: [id,name,lat,lng,cat,days,pop,must,blurb,photo]  photo "W:Datei.jpg" = Wikimedia */
-var byId = {};
-DESTS.forEach(function(d){ byId[d[0]] = d; });
+var byId = {}, placeDest = {};
+DESTS.forEach(function(d){ byId[d[0]] = d;
+  d[12].forEach(function(p){ placeDest[p[0]] = d; }); });
+var CCOLORS = ["#0e7a5f","#c65d21","#2563a8","#8a4fa3","#b02a4a","#0f766e","#a16207","#475569"];
 
 var I18N = {
  de:{navPlan:"Route planen",navRoutes:"Beliebte Routen",h1:'Wohin geht\'s? <span>Route in Minuten.</span>',
-  heroSub:"Ziel eingeben, Orte als Pins auf der Karte sehen, Budget und Zeit einstellen – routly stellt deine Route zusammen.",
-  searchPh:"Ziel suchen, z. B. Neuseeland, Peru, Japan …",days:"Reisedauer",budget:"Budget",level:"Niveau",
+  heroSub:"Ein Land oder gleich mehrere eingeben – z. B. Thailand plus Vietnam –, Orte als Pins auf der Karte sehen, Budget und Zeit einstellen. routly stellt eine gemeinsame Route zusammen.",
+  searchPh:"Erstes Ziel suchen, z. B. Thailand, Peru, Japan …",days:"Reisedauer",budget:"Budget",level:"Niveau",
   lvl1:"Sparsam",lvl2:"Mittel",lvl3:"Komfort",style:"Reisestil",build:"Route zusammenstellen",
   estimate:"Geschätzte Kosten",yourRoute:"Deine Route",mapHint:"Pins antippen zum Hinzufügen oder Entfernen. Goldene Pins sind Must-sees. Karte © OpenStreetMap-Mitwirkende.",
   feedH:"Beliebte Routen",feedSub:"Fertige Routen als Startpunkt – antippen, anpassen, los.",more:"Mehr Routen laden",
@@ -276,10 +312,16 @@ var I18N = {
   total:"gesamt",openRoute:"Route in Google Maps öffnen",stage:"Etappe in Maps",
   hotels:"Hotels suchen",stays:"Unterkünfte",flights:"Flüge",transport:"Transport",
   within:"im Budget",over:"über Budget",allRegions:"Alle",stops:"Stopps",approx:"ca.",
+   addCountry:"Weiteres Land hinzufügen",addPh:"Land suchen, z. B. Vietnam …",
+   addHint:"So wird aus Thailand z. B. Thailand + Vietnam + Kambodscha. Reisedauer und Budget wachsen automatisch mit.",
+   multiHint:"Mehrere Länder gehen auch: erst Thailand wählen, dann im Planer Vietnam, Kambodscha … dazunehmen – eine gemeinsame Route.",
+   countries:"Länder",placesWord:"Orte",removeCountry:"Land entfernen",alreadyIn:"✓ schon dabei",addWord:"＋ Hinzufügen",
+   border:"Landeswechsel",hotelsIn:"Hotels",flightsTo:"Flüge nach",
+   presetSEA:"Thailand + Vietnam + Kambodscha & Laos",presetEU:"Frankreich + Italien + Spanien",presetSA:"Peru + Bolivien",
   cats:{stadt:"Stadt",strand:"Strand & Insel",natur:"Natur",wasserfall:"Wasserfall",kultur:"Kultur",essen:"Essen & Nachtleben",abenteuer:"Abenteuer",tierwelt:"Tierwelt"}},
  en:{navPlan:"Plan a route",navRoutes:"Popular routes",h1:'Where to? <span>Your route in minutes.</span>',
-  heroSub:"Enter a destination, see places as pins on the map, set budget and time – routly builds your route.",
-  searchPh:"Search a destination, e.g. New Zealand, Peru, Japan …",days:"Trip length",budget:"Budget",level:"Level",
+  heroSub:"Enter one country or several – e.g. Thailand plus Vietnam –, see places as pins on the map, set budget and time. routly builds one shared route.",
+  searchPh:"Search your first destination, e.g. Thailand, Peru, Japan …",days:"Trip length",budget:"Budget",level:"Level",
   lvl1:"Budget",lvl2:"Mid-range",lvl3:"Comfort",style:"Travel style",build:"Build my route",
   estimate:"Estimated cost",yourRoute:"Your route",mapHint:"Tap pins to add or remove places. Gold pins are must-sees. Map © OpenStreetMap contributors.",
   feedH:"Popular routes",feedSub:"Ready-made routes as a starting point – tap, tweak, go.",more:"Load more routes",
@@ -292,6 +334,12 @@ var I18N = {
   total:"total",openRoute:"Open route in Google Maps",stage:"Leg in Maps",
   hotels:"Search hotels",stays:"Stays",flights:"Flights",transport:"Transport",
   within:"within budget",over:"over budget",allRegions:"All",stops:"stops",approx:"approx.",
+   addCountry:"Add another country",addPh:"Search a country, e.g. Vietnam …",
+   addHint:"That turns Thailand into Thailand + Vietnam + Cambodia, for example. Trip length and budget grow automatically.",
+   multiHint:"Several countries work too: pick Thailand first, then add Vietnam, Cambodia … in the planner – one shared route.",
+   countries:"countries",placesWord:"places",removeCountry:"Remove country",alreadyIn:"✓ already in",addWord:"＋ Add",
+   border:"Border crossing",hotelsIn:"Hotels",flightsTo:"Flights to",
+   presetSEA:"Thailand + Vietnam + Cambodia & Laos",presetEU:"France + Italy + Spain",presetSA:"Peru + Bolivia",
   cats:{stadt:"City",strand:"Beach & island",natur:"Nature",wasserfall:"Waterfall",kultur:"Culture",essen:"Food & nightlife",abenteuer:"Adventure",tierwelt:"Wildlife"}}
 };
 var lang = "de";
@@ -311,11 +359,16 @@ function eur(n){ return "€" + Math.round(n).toLocaleString(lang==="de"?"de-DE"
 
 /* Zustand */
 var cur = byId["neuseeland"] || DESTS[0];
-var route = [];           /* place-Arrays in Reihenfolge */
+var sel = [cur];          /* alle gewählten Länder, Reihenfolge = Reiserichtung */
+var route = [];           /* place-Arrays in Reihenfolge, länderübergreifend */
 var level = 1, styleCat = "";
 var map, markers = {}, routeLine = null;
 
 function inRoute(p){ return route.some(function(r){return r[0]===p[0];}); }
+function destOf(p){ return placeDest[p[0]]; }
+function selPlaces(){ var out=[]; sel.forEach(function(d){ out=out.concat(d[12]); }); return out; }
+function selNames(){ return sel.map(function(d){return d[1];}).join(" + "); }
+function isSel(d){ return sel.some(function(x){return x[0]===d[0];}); }
 
 function initMap(){
   if(typeof L==="undefined"){ document.getElementById("map").innerHTML='<div class="empty" style="margin:18px">Karte wird geladen …</div>'; return; }
@@ -324,25 +377,28 @@ function initMap(){
     {maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   map.on("focus",function(){ map.scrollWheelZoom.enable(); });
 }
-function pinIcon(p,idx){
-  var cls = "pin" + (p[7]?" must":"") + (idx>=0?" inroute":"");
+function pinIcon(p,idx,ci){
+  var multi = sel.length>1;
+  var cls = "pin" + (p[7] ? (multi?" mustmulti":" must") : "") + (idx>=0?" inroute":"");
   var label = idx>=0 ? (idx+1) : "";
+  var style = multi ? ' style="background:'+CCOLORS[ci%CCOLORS.length]+'"' : "";
   return L.divIcon({className:"",iconSize:[26,26],iconAnchor:[13,24],
-    html:'<div class="'+cls+'"><span>'+label+"</span></div>"});
+    html:'<div class="'+cls+'"'+style+'><span>'+label+"</span></div>"});
 }
 function drawMap(){
   if(!map) return;
   Object.keys(markers).forEach(function(k){ map.removeLayer(markers[k]); });
   markers = {};
-  cur[12].forEach(function(p){
+  sel.forEach(function(d,ci){ d[12].forEach(function(p){
     var idx = route.findIndex(function(r){return r[0]===p[0];});
-    var m = L.marker([p[2],p[3]],{icon:pinIcon(p,idx)}).addTo(map);
+    var m = L.marker([p[2],p[3]],{icon:pinIcon(p,idx,ci)}).addTo(map);
     var img = photoUrl(p,500);
     m.bindPopup((img?'<img src="'+img+'" alt="'+esc(p[1])+'" loading="lazy">':"")+
-      "<b>"+esc(p[1])+"</b>"+(p[7]?" ★":"")+"<br><small>"+esc(p[8])+"</small><br>"+
+      "<b>"+esc(p[1])+"</b>"+(p[7]?" ★":"")+(sel.length>1?' <span class="ctry">'+esc(d[1])+"</span>":"")+
+      "<br><small>"+esc(p[8])+"</small><br>"+
       '<button onclick="togglePlace(\''+p[0]+'\')">'+(idx>=0?t("remove"):t("add"))+"</button>");
     markers[p[0]] = m;
-  });
+  }); });
   if(routeLine){ map.removeLayer(routeLine); routeLine=null; }
   if(route.length>1){
     routeLine = L.polyline(route.map(function(p){return [p[2],p[3]];}),
@@ -352,13 +408,20 @@ function drawMap(){
 function fitMap(){
   if(!map) return;
   if(route.length>1) map.fitBounds(L.latLngBounds(route.map(function(p){return [p[2],p[3]];})).pad(0.15));
+  else if(sel.length>1) map.fitBounds(L.latLngBounds(selPlaces().map(function(p){return [p[2],p[3]];})).pad(0.08));
   else map.setView([cur[7],cur[8]],cur[9]||6);
 }
 
 function estimate(){
   var days = +document.getElementById("days").value;
   var dist = 0; for(var i=1;i<route.length;i++) dist += hav(route[i-1],route[i]);
-  var cost = cur[5]*level*days + Math.min(dist*0.09, days*22);
+  var daily;
+  if(route.length){
+    var wsum=0, dsum=0;
+    route.forEach(function(p){ wsum += destOf(p)[5]*p[5]; dsum += p[5]; });
+    daily = dsum ? wsum/dsum : cur[5];
+  } else daily = sel.reduce(function(a,d){return a+d[5];},0)/sel.length;
+  var cost = daily*level*days + Math.min(dist*0.09, days*(sel.length>1?34:22));
   return {days:days,dist:dist,cost:cost};
 }
 function renderBudget(){
@@ -380,19 +443,22 @@ function renderRoute(){
       if(i>0){
         var a=route[i-1], km=Math.round(hav(a,p));
         var g="https://www.google.com/maps/dir/?api=1&origin="+a[2]+","+a[3]+"&destination="+p[2]+","+p[3];
-        stage = '<div class="stage">↓ '+km+' km · <a href="'+g+'" target="_blank" rel="noopener">'+t("stage")+" ↗</a></div>";
+        var cross = destOf(a)[0]!==destOf(p)[0];
+        stage = '<div class="stage">↓ '+km+' km'+(cross?' · <b>'+t("border")+": "+esc(destOf(a)[1])+" → "+esc(destOf(p)[1])+"</b>":"")+
+          ' · <a href="'+g+'" target="_blank" rel="noopener">'+t("stage")+" ↗</a></div>";
       }
       var img=photoUrl(p,330), cu=creditUrl(p);
       return '<div class="stop"><div class="num">'+(i+1)+"</div>"+
         (img?'<img src="'+img+'" alt="'+esc(p[1])+'" loading="lazy">':"")+
         '<div class="grow"><b>'+esc(p[1])+(p[7]?' <span style="color:var(--gold)">★</span>':"")+"</b>"+
-        "<small>"+p[5]+" "+t("dayUnit")+" · "+esc(t("cats")[p[4]]||p[4])+
+        "<small>"+(sel.length>1?'<span class="ctry">'+esc(destOf(p)[1])+"</span> ":"")+
+        p[5]+" "+t("dayUnit")+" · "+esc(t("cats")[p[4]]||p[4])+
         (cu?' · <a href="'+cu+'" target="_blank" rel="noopener">Foto: Wikimedia</a>':"")+"</small>"+stage+"</div>"+
         '<button class="xbtn" aria-label="'+t("remove")+'" onclick="togglePlace(\''+p[0]+'\')">×</button></div>';
     }).join("") + '<p style="color:var(--muted);font-size:13.5px;margin:12px 0 0">'+
       route.length+" "+t("stops")+" · "+totalDays+" "+t("dayUnit")+" "+t("total")+"</p>";
   }
-  var act = document.getElementById("routeActions"), q = encodeURIComponent(cur[1]);
+  var act = document.getElementById("routeActions");
   var links = "";
   if(route.length>1){
     var wp = route.slice(1,-1).map(function(p){return p[2]+","+p[3];}).join("|");
@@ -400,40 +466,94 @@ function renderRoute(){
       "&destination="+route[route.length-1][2]+","+route[route.length-1][3]+(wp?"&waypoints="+wp:"");
     links += '<a class="primary" href="'+g+'" target="_blank" rel="noopener">'+t("openRoute")+" ↗</a>";
   }
-  links += '<a href="https://www.booking.com/searchresults.html?ss='+q+'" target="_blank" rel="noopener">'+t("hotels")+" ↗</a>";
-  links += '<a href="https://www.airbnb.com/s/'+q+'/homes" target="_blank" rel="noopener">'+t("stays")+" ↗</a>";
-  links += '<a href="https://www.google.com/travel/flights?q='+encodeURIComponent("Flüge nach "+cur[1])+'" target="_blank" rel="noopener">'+t("flights")+" ↗</a>";
-  links += '<a href="https://www.rome2rio.com/s/'+q+'" target="_blank" rel="noopener">'+t("transport")+" ↗</a>";
+  sel.forEach(function(d){
+    var q = encodeURIComponent(d[1]);
+    links += '<a href="https://www.booking.com/searchresults.html?ss='+q+'" target="_blank" rel="noopener">'+
+      (sel.length>1 ? t("hotelsIn")+" "+esc(d[1]) : t("hotels"))+" ↗</a>";
+    links += '<a href="https://www.google.com/travel/flights?q='+encodeURIComponent("Flüge nach "+d[1])+'" target="_blank" rel="noopener">'+
+      (sel.length>1 ? t("flightsTo")+" "+esc(d[1]) : t("flights"))+" ↗</a>";
+  });
+  if(sel.length===1){
+    var q1 = encodeURIComponent(cur[1]);
+    links += '<a href="https://www.airbnb.com/s/'+q1+'/homes" target="_blank" rel="noopener">'+t("stays")+" ↗</a>";
+    links += '<a href="https://www.rome2rio.com/s/'+q1+'" target="_blank" rel="noopener">'+t("transport")+" ↗</a>";
+  }
   if(route.length){
     links += '<button onclick="exportGPX()">GPX ↓</button><button onclick="exportJSON()">JSON ↓</button>';
   }
   act.innerHTML = links;
   renderBudget();
 }
+function placeCard(p){
+  var img=photoUrl(p,500);
+  return '<button class="place'+(inRoute(p)?" inroute":"")+'" onclick="togglePlace(\''+p[0]+'\')" aria-pressed="'+inRoute(p)+'">'+
+    (img?'<img src="'+img+'" alt="'+esc(p[1])+'" loading="lazy">':'<img alt="">')+
+    (p[7]?'<span class="badge">★ '+t("must")+"</span>":"")+
+    '<span class="add">'+(inRoute(p)?"✓":"+")+"</span>"+
+    '<span class="pb"><b>'+esc(p[1])+"</b><small>"+esc(t("cats")[p[4]]||p[4])+" · "+p[5]+" "+t("dayUnit")+"</small></span></button>";
+}
 function renderPlaces(){
-  document.getElementById("placesTitle").textContent = t("placesIn")+" "+cur[1];
-  var sorted = cur[12].slice().sort(function(a,b){ return (b[7]-a[7]) || (b[6]-a[6]); });
-  document.getElementById("placeGrid").innerHTML = sorted.map(function(p){
-    var img=photoUrl(p,500);
-    return '<button class="place'+(inRoute(p)?" inroute":"")+'" onclick="togglePlace(\''+p[0]+'\')" aria-pressed="'+inRoute(p)+'">'+
-      (img?'<img src="'+img+'" alt="'+esc(p[1])+'" loading="lazy">':'<img alt="">')+
-      (p[7]?'<span class="badge">★ '+t("must")+"</span>":"")+
-      '<span class="add">'+(inRoute(p)?"✓":"+")+"</span>"+
-      '<span class="pb"><b>'+esc(p[1])+"</b><small>"+esc(t("cats")[p[4]]||p[4])+" · "+p[5]+" "+t("dayUnit")+"</small></span></button>";
+  document.getElementById("placesTitle").textContent =
+    sel.length>1 ? t("placesIn")+" "+selNames() : t("placesIn")+" "+cur[1];
+  function sorted(d){ return d[12].slice().sort(function(a,b){ return (b[7]-a[7]) || (b[6]-a[6]); }); }
+  if(sel.length===1){
+    document.getElementById("placeGrid").innerHTML = sorted(cur).map(placeCard).join("");
+    document.getElementById("placeGrid").className = "placegrid";
+  } else {
+    document.getElementById("placeGrid").className = "";
+    document.getElementById("placeGrid").innerHTML = sel.map(function(d,ci){
+      return '<div class="placegroup"><h4><span class="dot" style="background:'+CCOLORS[ci%CCOLORS.length]+'"></span>'+
+        esc(d[1])+" <small>"+d[12].length+" "+t("placesWord")+'</small></h4><div class="placegrid">'+
+        sorted(d).map(placeCard).join("")+"</div></div>";
+    }).join("");
+  }
+}
+function renderCountryChips(){
+  document.getElementById("countryChips").innerHTML = sel.map(function(d,ci){
+    return '<span class="cchip"><span class="dot" style="background:'+CCOLORS[ci%CCOLORS.length]+'"></span>'+esc(d[1])+
+      (sel.length>1 ? '<button aria-label="'+t("removeCountry")+" "+esc(d[1])+'" onclick="removeDest(\''+d[0]+'\')">×</button>' : "")+
+      "</span>";
   }).join("");
 }
 function renderDest(){
-  document.getElementById("destName").textContent = cur[1];
-  document.getElementById("destTag").textContent = cur[10]+" · "+cur[2];
-  document.getElementById("destBest").textContent = "☀ "+t("bestTime")+": "+cur[11];
-  document.documentElement.style.setProperty("--brand", cur[4] && /^#[0-9a-f]{6}$/i.test(cur[4]) ? "#0e7a5f" : "#0e7a5f");
-  renderPlaces(); renderRoute(); drawMap();
+  var nameEl = document.getElementById("destName");
+  nameEl.textContent = selNames();
+  nameEl.style.fontSize = selNames().length>34 ? "19px" : "";
+  if(sel.length===1){
+    document.getElementById("destTag").textContent = cur[10]+" · "+cur[2];
+    var bt = document.getElementById("destBest");
+    bt.className = "besttime";
+    bt.textContent = "☀ "+t("bestTime")+": "+cur[11];
+  } else {
+    var regions=[]; sel.forEach(function(d){ if(regions.indexOf(d[2])<0) regions.push(d[2]); });
+    document.getElementById("destTag").textContent =
+      sel.length+" "+t("countries")+" · "+selPlaces().length+" "+t("placesWord")+" · "+regions.join(", ");
+    var bt2 = document.getElementById("destBest");
+    bt2.className = "besttime multi";
+    bt2.textContent = "☀ "+t("bestTime")+": "+sel.map(function(d){ return d[1]+": "+d[11]; }).join(" · ");
+  }
+  renderCountryChips(); renderPlaces(); renderRoute(); drawMap();
 }
 window.togglePlace = function(id){
-  var p = cur[12].filter(function(x){return x[0]===id;})[0]; if(!p) return;
+  var p = selPlaces().filter(function(x){return x[0]===id;})[0]; if(!p) return;
   if(inRoute(p)) route = route.filter(function(r){return r[0]!==id;});
   else route.push(p);
   if(map) map.closePopup(); renderPlaces(); renderRoute(); drawMap();
+};
+window.addDest = function(id){
+  var d = byId[id]; if(!d || isSel(d)) return;
+  sel.push(d);
+  var daysEl=document.getElementById("days"), budEl=document.getElementById("budget");
+  daysEl.value = Math.min(90, +daysEl.value + 7);
+  budEl.value = Math.min(12000, +budEl.value + 700);
+  renderDest(); buildRouteSilent(); fitMap();
+};
+window.removeDest = function(id){
+  if(sel.length<=1) return;
+  sel = sel.filter(function(d){return d[0]!==id;});
+  cur = sel[0];
+  route = route.filter(function(p){ return isSel(destOf(p)); });
+  renderDest(); buildRouteSilent(); fitMap();
 };
 function orderRoute(list){
   if(list.length<3) return list;
@@ -445,64 +565,111 @@ function orderRoute(list){
   }
   return out;
 }
-function buildRoute(){
+function pickRoute(useStyle){
   var days = +document.getElementById("days").value;
-  var pool = cur[12].slice().sort(function(a,b){
-    var sa=a[6]+(a[7]?4:0)+(styleCat&&a[4]===styleCat?3:0);
-    var sb=b[6]+(b[7]?4:0)+(styleCat&&b[4]===styleCat?3:0);
-    return sb-sa;
+  function score(p){ return p[6]+(p[7]?4:0)+(useStyle&&styleCat&&p[4]===styleCat?3:0); }
+  var picked=[], used=0, taken={};
+  function take(p,force){
+    if(taken[p[0]]) return;
+    if(force || used+p[5]<=days){ picked.push(p); taken[p[0]]=1; used+=p[5]; }
+  }
+  /* Jedes gewählte Land kommt vor: erst Top-Ort je Land, dann zweiter je Land */
+  var perDest = sel.map(function(d){
+    return d[12].slice().sort(function(a,b){ return score(b)-score(a); });
   });
-  var picked=[], used=0;
-  pool.forEach(function(p){ if(used+p[5]<=days || picked.length<2){ picked.push(p); used+=p[5]; } });
-  route = orderRoute(picked);
+  perDest.forEach(function(list){ if(list[0]) take(list[0], true); });
+  perDest.forEach(function(list){ if(list[1]) take(list[1], false); });
+  selPlaces().slice().sort(function(a,b){ return score(b)-score(a); })
+    .forEach(function(p){ take(p, picked.length<2); });
+  return orderRoute(picked);
+}
+function buildRoute(){
+  route = pickRoute(true);
   renderPlaces(); renderRoute(); drawMap(); fitMap();
   document.getElementById("planer").scrollIntoView({behavior:"smooth",block:"start"});
 }
+function clampInputs(days,budget){
+  if(days) document.getElementById("days").value = Math.min(90,Math.max(3,days));
+  if(budget) document.getElementById("budget").value = Math.min(12000,Math.max(300,Math.round(budget/100)*100));
+}
 function setDest(d, placeIds, days, budget){
-  cur = d;
-  if(days) document.getElementById("days").value = Math.min(60,Math.max(3,days));
-  if(budget) document.getElementById("budget").value = Math.min(8000,Math.max(300,Math.round(budget/100)*100));
+  cur = d; sel = [d];
+  clampInputs(days,budget);
   if(placeIds && placeIds.length){
     route = placeIds.map(function(id){ return cur[12].filter(function(p){return p[0]===id;})[0]; }).filter(Boolean);
   } else route = [];
   renderDest(); fitMap();
   if(!placeIds) buildRouteSilent();
 }
+function setDests(ids, days, budget){
+  sel = ids.map(function(id){ return byId[id]; }).filter(Boolean);
+  if(!sel.length) return;
+  cur = sel[0]; route = [];
+  clampInputs(days,budget);
+  renderDest(); buildRouteSilent(); fitMap();
+  document.getElementById("planer").scrollIntoView({behavior:"smooth",block:"start"});
+}
 function buildRouteSilent(){
-  var days = +document.getElementById("days").value;
-  var pool = cur[12].slice().sort(function(a,b){ return (b[6]+(b[7]?4:0))-(a[6]+(a[7]?4:0)); });
-  var picked=[], used=0;
-  pool.forEach(function(p){ if(used+p[5]<=days || picked.length<2){ picked.push(p); used+=p[5]; } });
-  route = orderRoute(picked);
+  route = pickRoute(false);
   renderPlaces(); renderRoute(); drawMap(); fitMap();
 }
 
 /* Suche */
 var searchEl=document.getElementById("search"), sugEl=document.getElementById("suggest");
+var addEl=document.getElementById("addSearch"), addSugEl=document.getElementById("addSuggest");
 function norm(s){ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
-searchEl.addEventListener("input",function(){
-  var q=norm(searchEl.value.trim());
-  if(q.length<2){ sugEl.className="suggest"; return; }
-  var hits=DESTS.filter(function(d){
-    return norm(d[1]).indexOf(q)>-1 || norm(d[3]).indexOf(q)>-1 ||
-      d[12].some(function(p){return norm(p[1]).indexOf(q)>-1;});
-  }).sort(function(a,b){
-    return (norm(b[1]).indexOf(q)===0)-(norm(a[1]).indexOf(q)===0);
-  }).slice(0,9);
-  if(!hits.length){ sugEl.className="suggest"; return; }
-  sugEl.innerHTML=hits.map(function(d){
-    var hp=heroPlace(d), img=hp?photoUrl(hp,330):"";
-    return '<button data-dest="'+d[0]+'">'+(img?'<img src="'+img+'" alt="" loading="lazy">':"")+
-      "<span><b>"+esc(d[1])+"</b><small>"+esc(d[2])+" · "+esc(d[10])+"</small></span></button>";
-  }).join("");
-  sugEl.className="suggest open";
-  sugEl.querySelectorAll("button").forEach(function(b){
-    b.onclick=function(){ sugEl.className="suggest"; searchEl.value="";
-      setDest(byId[b.getAttribute("data-dest")]);
-      document.getElementById("planer").scrollIntoView({behavior:"smooth"}); };
+function attachSearch(input, box, onPick){
+  input.addEventListener("input",function(){
+    var q=norm(input.value.trim());
+    if(q.length<2){ box.className="suggest"; return; }
+    var hits=DESTS.filter(function(d){
+      return norm(d[1]).indexOf(q)>-1 || norm(d[3]).indexOf(q)>-1 ||
+        d[12].some(function(p){return norm(p[1]).indexOf(q)>-1;});
+    }).sort(function(a,b){
+      return (norm(b[1]).indexOf(q)===0)-(norm(a[1]).indexOf(q)===0);
+    }).slice(0,9);
+    if(!hits.length){ box.className="suggest"; return; }
+    box.innerHTML=hits.map(function(d){
+      var hp=heroPlace(d), img=hp?photoUrl(hp,330):"";
+      return '<button data-dest="'+d[0]+'">'+(img?'<img src="'+img+'" alt="" loading="lazy">':"")+
+        "<span style=\"flex:1\"><b>"+esc(d[1])+"</b><small>"+esc(d[2])+" · "+esc(d[10])+"</small></span>"+
+        '<span class="already">'+(isSel(d)?t("alreadyIn"):t("addWord"))+"</span></button>";
+    }).join("");
+    box.className="suggest open";
+    box.querySelectorAll("button").forEach(function(b){
+      b.onclick=function(){ box.className="suggest"; input.value="";
+        onPick(byId[b.getAttribute("data-dest")]); };
+    });
   });
+}
+attachSearch(searchEl, sugEl, function(d){
+  if(isSel(d) && sel.length>1){
+    document.getElementById("planer").scrollIntoView({behavior:"smooth"}); return;
+  }
+  setDest(d);
+  document.getElementById("planer").scrollIntoView({behavior:"smooth"});
 });
-document.addEventListener("click",function(e){ if(!e.target.closest(".searchbox")) sugEl.className="suggest"; });
+attachSearch(addEl, addSugEl, function(d){ addDest(d[0]); });
+document.addEventListener("click",function(e){
+  if(!e.target.closest(".searchbox")) sugEl.className="suggest";
+  if(!e.target.closest(".addbox")) addSugEl.className="suggest";
+});
+
+/* Mehrländer-Beispiele */
+var PRESETS = [
+  {ids:["thailand","vietnam","kambodscha-laos"], days:28, budget:2600, key:"presetSEA"},
+  {ids:["frankreich","italien","spanien"], days:21, budget:3200, key:"presetEU"},
+  {ids:["peru","bolivien"], days:21, budget:2400, key:"presetSA"}
+];
+function renderPresets(){
+  document.getElementById("presets").innerHTML = PRESETS.map(function(pr,i){
+    return '<button data-preset="'+i+'">＋ '+esc(t(pr.key))+"</button>";
+  }).join("");
+  document.querySelectorAll("#presets button").forEach(function(b){
+    b.onclick=function(){ var pr=PRESETS[+b.getAttribute("data-preset")];
+      setDests(pr.ids, pr.days, pr.budget); };
+  });
+}
 
 /* Steuerung */
 document.getElementById("days").addEventListener("input",renderBudget);
@@ -563,12 +730,13 @@ function download(name,content,type){
 window.exportGPX=function(){
   var pts=route.map(function(p){return '<wpt lat="'+p[2]+'" lon="'+p[3]+'"><name>'+esc(p[1])+"</name></wpt>";}).join("");
   var trk=route.map(function(p){return '<trkpt lat="'+p[2]+'" lon="'+p[3]+'"/>';}).join("");
-  download("routly-"+cur[0]+".gpx",'<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="routly">'+pts+"<trk><name>"+esc(cur[1])+"</name><trkseg>"+trk+"</trkseg></trk></gpx>","application/gpx+xml");
+  download("routly-"+sel.map(function(d){return d[0];}).join("-").slice(0,60)+".gpx",'<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="routly">'+pts+"<trk><name>"+esc(selNames())+"</name><trkseg>"+trk+"</trkseg></trk></gpx>","application/gpx+xml");
 };
 window.exportJSON=function(){
-  download("routly-"+cur[0]+".json",JSON.stringify({destination:cur[1],
+  download("routly-"+sel.map(function(d){return d[0];}).join("-").slice(0,60)+".json",
+    JSON.stringify({destination:selNames(),destinations:sel.map(function(d){return d[1];}),
     days:+document.getElementById("days").value,estimatedCost:Math.round(estimate().cost),
-    stops:route.map(function(p){return {name:p[1],lat:p[2],lng:p[3],days:p[5]};})},null,2),"application/json");
+    stops:route.map(function(p){return {name:p[1],country:destOf(p)[1],lat:p[2],lng:p[3],days:p[5]};})},null,2),"application/json");
 };
 
 /* Sprache */
@@ -576,8 +744,9 @@ function applyLang(){
   document.documentElement.lang=lang;
   document.querySelectorAll("[data-i]").forEach(function(el){ el.innerHTML=t(el.getAttribute("data-i")); });
   searchEl.placeholder=t("searchPh");
+  addEl.placeholder=t("addPh");
   document.getElementById("langBtn").textContent = lang==="de" ? "EN" : "DE";
-  renderStyleChips(); renderRegions(); renderFeed(); renderDest();
+  renderStyleChips(); renderRegions(); renderFeed(); renderPresets(); renderDest();
 }
 document.getElementById("langBtn").onclick=function(){ lang = lang==="de"?"en":"de"; applyLang(); };
 document.getElementById("imprintBtn").onclick=function(){ document.getElementById("legalDlg").showModal(); };
